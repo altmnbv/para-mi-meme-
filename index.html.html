@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Feliz 2027 mi vida entera</title>
+  <style>
+    :root {
+      --bg-dark: #070412;
+      --bg-glow: #1b0f36;
+      --gold: #ffd46b;
+      --gold-glow: rgba(255, 212, 107, 0.55);
+      --panel: rgba(18, 11, 34, 0.9);
+      --text: #fff7e8;
+      --muted: #d8c8f5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, var(--bg-glow), var(--bg-dark) 72%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      touch-action: none;
+    }
+
+    #sky {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .top-bar {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      width: min(94vw, 720px);
+      text-align: center;
+      pointer-events: none;
+      padding: 0 8px;
+    }
+
+    .top-bar h1 {
+      font-size: clamp(1.35rem, 4.4vw, 2.55rem);
+      font-weight: 800;
+      line-height: 1.15;
+      color: #ffeaad;
+      text-shadow:
+        0 0 12px rgba(255, 212, 107, 0.9),
+        0 0 28px rgba(255, 132, 74, 0.55);
+    }
+
+    .top-bar p {
+      margin-top: 6px;
+      font-size: clamp(0.8rem, 2.6vw, 1rem);
+      color: var(--muted);
+    }
+
+    .stage {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1200px;
+      cursor: grab;
+    }
+
+    .stage.dragging {
+      cursor: grabbing;
+    }
+
+    .orbit {
+      position: relative;
+      width: 0;
+      height: 0;
+      transform-style: preserve-3d;
+    }
+
+    .card {
+      position: absolute;
+      width: 148px;
+      margin-left: -74px;
+      margin-top: -96px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--panel);
+      border: 1.5px solid rgba(255, 212, 107, 0.65);
+      box-shadow:
+        0 12px 30px rgba(0, 0, 0, 0.65),
+        0 0 18px rgba(255, 212, 107, 0.25);
+      cursor: pointer;
+      will-change: transform, opacity;
+    }
+
+    .card img {
+      width: 100%;
+      height: 108px;
+      object-fit: cover;
+      display: block;
+      background: #23153f;
+    }
+
+    .card-caption {
+      padding: 8px 9px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--gold);
+      line-height: 1.25;
+      text-align: center;
+    }
+
+    .bottom-bar {
+      position: fixed;
+      bottom: 20px;
+      left: 18px;
+      right: 18px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .hint {
+      background: rgba(16, 10, 30, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--muted);
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      backdrop-filter: blur(8px);
+    }
+
+    .letter-btn {
+      pointer-events: auto;
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      border: 1.5px solid var(--gold);
+      background: linear-gradient(145deg, #321b58, #140b26);
+      color: var(--gold);
+      font-size: 1.5rem;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: 0 0 24px var(--gold-glow);
+      transition: transform 0.18s ease;
+    }
+
+    .letter-btn:active {
+      transform: scale(0.94);
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(5, 2, 12, 0.82);
+      backdrop-filter: blur(8px);
+    }
+
+    .overlay.open {
+      display: flex;
+    }
+
+    .dialog {
+      width: min(94vw, 480px);
+      max-height: 86vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      background: #170e2d;
+      border: 1.5px solid var(--gold);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8);
+      animation: pop 0.2s ease;
+    }
+
+    @keyframes pop {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .dialog img {
+      width: 100%;
+      max-height: 320px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .dialog-body {
+      padding: 20px;
+    }
+
+    .dialog-body h2 {
+      color: var(--gold);
+      font-size: 1.25rem;
+      margin-bottom: 10px;
+      line-height: 1.3;
+    }
+
+    .dialog-body p {
+      color: var(--text);
+      font-size: 0.98rem;
+      line-height: 1.65;
+      white-space: pre-line;
+    }
+
+    .close-btn {
+      margin-top: 18px;
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #ffbe3b, #ff884d);
+      color: #190c26;
+      font-size: 0.96rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sky"></canvas>
+
+  <header class="top-bar">
+    <h1 id="title"></h1>
+    <p id="subtitle"></p>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="orbit" id="orbit"></div>
+  </main>
+
+  <div class="bottom-bar">
+    <div class="hint">360° · Tocá un recuerdo</div>
+    <button class="letter-btn" id="open-letter" aria-label="Abrir carta">✉️</button>
+  </div>
+
+  <div class="overlay" id="photo-overlay">
+    <div class="dialog">
+      <img id="photo-img" src="" alt="" />
+      <div class="dialog-body">
+        <h2 id="photo-phrase"></h2>
+        <button class="close-btn" id="close-photo">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="letter-overlay">
+    <div class="dialog">
+      <div class="dialog-body">
+        <h2 id="letter-title"></h2>
+        <p id="letter-text"></p>
+        <button class="close-btn" id="close-letter">Cerrar carta</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DATA = {
+      title: "Feliz 2027 mi vida entera, que se te cumpla todo",
+      subtitle: "arrastra para girar y toca casa recuerdo",
+      letterTitle: "para vosh mi amor hermosha",
+      letterText:
+        "Bueno meme, te quiero decir lo lindo que fue este 2026 graciash a ti, yo venia de un 2025 de mierda, me habia salido todo mal y todos mis dias eran sin sentido, tristes y apagados. Hasta q en mi vida algo cambio, eso fue en mayo, por un xv q tuve y q conoci a una personita q me cambio mi vida por completo, me invito a sentarme al ladito de ella y desde ahi q yo vi algo entre nosotros, ashi q fui y le empece a hablar a mi futura esposa, en un principio algunas cosas salieron mal, pero con el tiempo todo pudo arreglarse, y hoy en dia es parte de mi vida, es TODO para mi. No quiero q te vayas meme, me haces muy feliz todos los dias y quiero q sepas todo lo q cambiaste dentro de mi, yo pensaba q eso nadie nunca iba a poder cambiarlo, pero tu lo hiciste y es por esho q hoy te amo con toda mi alma y te doy mi corazon en tus manos, para q veas lo importante q sosh para mi y q si algun dia te vas yo ya no voy a ser nd, yo no voy a volver a ser yo, ns q haria de mi vida sin ti. Seguramente estaria yendo al psicologo, con muchos problemas e inseguridades, estoy donde estoy graciash a ti y no quieres q te agradezca todo lo q me diste y todo lo q haces por mi, enserio amor estoy muy agradecido contigo, te amo con todo lo q soy y a por muchisisisisisisisisimooos años mash meme.",
+      memories: [
+        {
+          img: "https://i.postimg.cc/0j9PbWFW/image.png",
+          phrase: "nuestra primera foootito 🥹"
+        },
+        {
+          img: "https://i.postimg.cc/htQWPRht/image.png",
+          phrase: "nuestra primera juntada, todos nerviositosh"
+        },
+        {
+          img: "https://i.postimg.cc/1R7jg7Lj/image.png",
+          phrase: "looos regalitos para mi meme"
+        },
+        {
+          img: "https://i.postimg.cc/L6fwrBWM/image.png",
+          phrase: "nueshtra primera meriendita"
+        },
+        {
+          img: "https://i.postimg.cc/C1z6JjDF/image.png",
+          phrase: "la primera vez q fui a tu cashita"
+        },
+        {
+          img: "https://i.postimg.cc/qRhj2pV4/image.png",
+          phrase: "lash fotitos en el cole"
+        },
+        {
+          img: "https://i.postimg.cc/P5Xy2Wsg/image.png",
+          phrase: "cuando sali campeon"
+        },
+        {
+          img: "https://i.postimg.cc/L5586Qrq/image.png",
+          phrase: "en navidad contigo"
+        },
+        {
+          img: "https://i.postimg.cc/tTWFXJGx/image.png",
+          phrase: "eresh todo para mi meme"
+        }
+      ]
+    };
+
+    document.getElementById("title").textContent = DATA.title;
+    document.getElementById("subtitle").textContent = DATA.subtitle;
+    document.getElementById("letter-title").textContent = DATA.letterTitle;
+    document.getElementById("letter-text").textContent = DATA.letterText;
+
+    const orbit = document.getElementById("orbit");
+    const stage = document.getElementById("stage");
+    const photoOverlay = document.getElementById("photo-overlay");
+    const letterOverlay = document.getElementById("letter-overlay");
+    const photoImg = document.getElementById("photo-img");
+    const photoPhrase = document.getElementById("photo-phrase");
+
+    function openPhoto(item) {
+      photoImg.src = item.img;
+      photoImg.alt = item.phrase;
+      photoPhrase.textContent = item.phrase;
+      photoOverlay.classList.add("open");
+    }
+
+    const total = DATA.memories.length;
+    const radius = Math.min(window.innerWidth, window.innerHeight) * 0.45;
+
+    const items = DATA.memories.map((item, i) => {
+      const phi = Math.acos(1 - (2 * (i + 0.5)) / total);
+      const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+
+      const x = radius * Math.sin(phi) * Math.cos(theta);
+      const y = radius * Math.cos(phi);
+      const z = radius * Math.sin(phi) * Math.sin(theta);
+
+      const card = document.createElement("article");
+      card.className = "card";
+
+      const img = document.createElement("img");
+      img.src = item.img;
+      img.alt = item.phrase;
+      img.loading = "eager";
+
+      const cap = document.createElement("div");
+      cap.className = "card-caption";
+      cap.textContent = item.phrase;
+
+      card.append(img, cap);
+
+      let moved = false;
+      card.addEventListener("pointerdown", () => { moved = false; });
+      card.addEventListener("pointermove", () => { moved = true; });
+      card.addEventListener("click", () => {
+        if (!moved) openPhoto(item);
+      });
+
+      orbit.appendChild(card);
+      return { el: card, x, y, z };
+    });
+
+    let rotX = -0.12;
+    let rotY = 0;
+    let velX = 0;
+    let velY = 0.0045;
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    stage.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      stage.classList.add("dragging");
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      velY = dx * 0.006;
+      velX = -dy * 0.006;
+      rotY += velY;
+      rotX = Math.max(-1.1, Math.min(1.1, rotX + velX));
+    });
+
+    window.addEventListener("pointerup", () => {
+      dragging = false;
+      stage.classList.remove("dragging");
+    });
+
+    const canvas = document.getElementById("sky");
+    const ctx = canvas.getContext("2d");
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener("resize", resize);
+
+    const stars = Array.from({ length: 130 }, () => ({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      r: Math.random() * 1.7 + 0.4,
+      a: Math.random(),
+      s: (Math.random() * 0.02 + 0.005) * (Math.random() < 0.5 ? -1 : 1)
+    }));
+
+    const heart = Array.from({ length: 220 }, (_, i) => ({
+      t: (i / 220) * Math.PI * 2,
+      speed: 0.006 + Math.random() * 0.006,
+      spread: (Math.random() - 0.5) * 14,
+      size: Math.random() * 2.2 + 0.9,
+      hue: i % 5 === 0 ? 332 : i % 4 === 0 ? 196 : 44
+    }));
+
+    function drawSky(time) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (const s of stars) {
+        s.a += s.s;
+        if (s.a > 1 || s.a < 0.15) s.s *= -1;
+        ctx.fillStyle = `rgba(255, 248, 235, ${s.a})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2 + 10;
+      const scale = Math.min(canvas.width, canvas.height) * 0.0115;
+
+      for (const p of heart) {
+        p.t += p.speed;
+        const hx = 16 * Math.pow(Math.sin(p.t), 3);
+        const hy = -(
+          13 * Math.cos(p.t) -
+          5 * Math.cos(2 * p.t) -
+          2 * Math.cos(3 * p.t) -
+          Math.cos(4 * p.t)
+        );
+        const wobble = Math.sin(time * 0.003 + p.t * 4) * p.spread;
+        const x = cx + hx * scale + wobble;
+        const y = cy + hy * scale + wobble * 0.6;
+
+        ctx.fillStyle = `hsla(${p.hue}, 100%, 72%, 0.85)`;
+        ctx.beginPath();
+        ctx.arc(x, y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function loop(time) {
+      if (!dragging) {
+        rotY += velY;
+        rotX += velX;
+        velX *= 0.94;
+        velY = velY * 0.985 + 0.0045 * 0.015;
+      }
+
+      const cosY = Math.cos(rotY);
+      const sinY = Math.sin(rotY);
+      const cosX = Math.cos(rotX);
+      const sinX = Math.sin(rotX);
+
+      for (const node of items) {
+        const x1 = node.x * cosY - node.z * sinY;
+        const z1 = node.z * cosY + node.x * sinY;
+        const y2 = node.y * cosX - z1 * sinX;
+        const z2 = z1 * cosX + node.y * sinX;
+
+        const depth = (z2 + radius) / (radius * 2);
+        const scale = 0.6 + depth * 0.58;
+        const opacity = 0.35 + depth * 0.65;
+
+        node.el.style.transform = `translate3d(${x1}px, ${y2}px, ${z2}px) scale(${scale})`;
+        node.el.style.opacity = opacity.toFixed(2);
+        node.el.style.zIndex = Math.round(depth * 100);
+      }
+
+      drawSky(time);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    document.getElementById("close-photo").addEventListener("click", () => {
+      photoOverlay.classList.remove("open");
+    });
+    document.getElementById("open-letter").addEventListener("click", () => {
+      letterOverlay.classList.add("open");
+    });
+    document.getElementById("close-letter").addEventListener("click", () => {
+      letterOverlay.classList.remove("open");
+    });
+
+    [photoOverlay, letterOverlay].forEach((overlay) => {
+      overlay.addEventListener("click", (e) => {
+        if (e.target === overlay) overlay.classList.remove("open");
+      });
+    });
+  </script>
+</body>
+</html>
